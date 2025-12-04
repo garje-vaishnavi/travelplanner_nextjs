@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Swal from "sweetalert2";
-import { API } from "services/api";
+import { API } from "../../services/api";
 
 export default function Register() {
   const [email, setEmail] = useState("");
