@@ -1,6 +1,6 @@
 "use client";
 
-import { useState , useEffect, useRef} from "react";
+import { useState, useRef, useEffect } from "react";
 import { SendHorizontal } from "lucide-react";
 import { API } from "@/services/api";
 import { motion } from "framer-motion";
@@ -15,16 +15,38 @@ export default function AIGuide() {
 
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const chatEndRef = useRef(null);  // ⬅ 1) create reference
 
-  const scrollToBottom = () => {    // ⬅ 2) scroll function
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
+  // AUTO SCROLL REF — must be INSIDE scroll container!
+  const chatEndRef = useRef(null);
 
-  useEffect(() => {                 // ⬅ 3) scroll when messages change
-    scrollToBottom();
+  // Auto-scroll to bottom when messages update
+  useEffect(() => {
+    setTimeout(() => {
+      chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, 50);
   }, [messages]);
 
+  // Format AI Response
+  const formatAIResponse = (text) => {
+    if (!text) return "";
+
+    text = text.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+    text = text.replace(/^• (.*)$/gm, "🔹 $1");
+    text = text.replace(/^### (.*)$/gm, "<h3 class='text-lg font-bold'>$1</h3>");
+
+    // Handle image placeholders
+    text = text.replace(/image:([a-zA-Z0-9_-]+)/g, (match, place) => {
+      return `
+        <div class="mt-3">
+          <img src="/places/${place}.jpg" class="rounded-xl shadow-md w-full max-w-md" />
+        </div>
+      `;
+    });
+
+    return text;
+  };
+
+  // Send message to backend
   const sendMessage = async () => {
     if (!input.trim()) return;
 
@@ -39,17 +61,16 @@ export default function AIGuide() {
         message: userMessage.text,
       });
 
-      const aiMessage = {
-        sender: "ai",
-        text: res.data.reply,
-      };
+      const formatted = formatAIResponse(res.data.reply);
 
-      setMessages((prev) => [...prev, aiMessage]);
-
+      setMessages((prev) => [
+        ...prev,
+        { sender: "ai", text: formatted },
+      ]);
     } catch (error) {
       setMessages((prev) => [
         ...prev,
-        { sender: "ai", text: "Sorry, AI failed right now 😔. Try again." }
+        { sender: "ai", text: "Sorry 😔 AI failed. Try again." },
       ]);
     }
 
@@ -66,42 +87,38 @@ export default function AIGuide() {
       </div>
 
       {/* Chat Window */}
-      <div className="flex-1 p-6 space-y-4 overflow-y-auto">
-        {messages.map((msg, index) => (
+      <div className="flex-1 p-6 overflow-y-auto space-y-4" id="chatScrollArea">
+        {messages.map((msg, i) => (
           <motion.div
-            key={index}
+            key={i}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`max-w-xl px-4 py-3 rounded-2xl shadow-sm whitespace-pre-line ${
+            className={`max-w-xl px-4 py-3 rounded-2xl shadow-sm ${
               msg.sender === "ai"
                 ? "bg-blue-100 text-gray-800"
                 : "bg-blue-600 text-white ml-auto"
             }`}
           >
-            {msg.text}
+            <div dangerouslySetInnerHTML={{ __html: msg.text }} />
           </motion.div>
         ))}
 
-        {loading && (
-          <p className="text-gray-500 italic">AI is thinking…</p>
-        )}
+        {/* SCROLL TARGET REF — Must be INSIDE scroll container */}
+        <div ref={chatEndRef}></div>
+
+        {loading && <p className="text-gray-500 italic">AI is thinking…</p>}
       </div>
 
       {/* Input */}
-      <div className="flex items-center gap-3 p-4 bg-white border-t shadow-md sticky bottom-0 z-50 text-gray-700">
+      <div className="flex items-center gap-3 p-4 bg-white border-t shadow-md sticky bottom-0">
         <input
-  type="text"
-  placeholder="Ask something... (e.g., plan my 1-day Pune trip)"
-  value={input}
-  onChange={(e) => setInput(e.target.value)}
-  onKeyDown={(e) => {
-    if (e.key === "Enter") {
-      sendMessage();
-    }
-  }}
-  className="flex-1 border rounded-xl px-4 py-3 outline-none"
-/>
-
+          type="text"
+          placeholder="Ask something... (e.g., plan my 1-day Pune trip)"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && sendMessage()}
+          className="flex-1 border rounded-xl px-4 py-3 outline-none"
+        />
 
         <button
           onClick={sendMessage}
@@ -110,10 +127,6 @@ export default function AIGuide() {
           <SendHorizontal size={22} />
         </button>
       </div>
-      <div ref={chatEndRef}></div>
-
-
     </div>
-    
   );
 }
