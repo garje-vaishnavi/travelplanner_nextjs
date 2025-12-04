@@ -16,14 +16,31 @@ export default function AIGuide() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // AUTO SCROLL REF — must be INSIDE scroll container!
+  // AUTO SCROLL REFS — scroll container + end marker
+  const scrollContainerRef = useRef(null);
   const chatEndRef = useRef(null);
 
   // Auto-scroll to bottom when messages update
   useEffect(() => {
-    setTimeout(() => {
+    // Prefer scrolling the container directly for reliability
+    const scrollToBottom = () => {
+      const container = scrollContainerRef.current;
+      if (container) {
+        try {
+          container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
+          return;
+        } catch (e) {
+          // fallback
+        }
+      }
+
+      // fallback to anchor ref
       chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, 50);
+    };
+
+    // small delay to allow motion animations to render
+    const t = setTimeout(scrollToBottom, 60);
+    return () => clearTimeout(t);
   }, [messages]);
 
   // Format AI Response
@@ -34,11 +51,16 @@ export default function AIGuide() {
     text = text.replace(/^• (.*)$/gm, "🔹 $1");
     text = text.replace(/^### (.*)$/gm, "<h3 class='text-lg font-bold'>$1</h3>");
 
-    // Handle image placeholders
+    // Handle image placeholders — use <picture> with AVIF/WebP/JPEG fallbacks for best support
     text = text.replace(/image:([a-zA-Z0-9_-]+)/g, (match, place) => {
+      const base = `/places/${place}`;
       return `
         <div class="mt-3">
-          <img src="/places/${place}.jpg" class="rounded-xl shadow-md w-full max-w-md" />
+          <picture class="rounded-xl overflow-hidden shadow-md block w-full max-w-md">
+            <source srcset="${base}.avif" type="image/avif" />
+            <source srcset="${base}.webp" type="image/webp" />
+            <img src="${base}.jpg" alt="${place}" loading="lazy" class="w-full h-auto object-cover" />
+          </picture>
         </div>
       `;
     });
@@ -87,7 +109,7 @@ export default function AIGuide() {
       </div>
 
       {/* Chat Window */}
-      <div className="flex-1 p-6 overflow-y-auto space-y-4" id="chatScrollArea">
+      <div ref={scrollContainerRef} className="flex-1 p-6 overflow-y-auto space-y-4" id="chatScrollArea">
         {messages.map((msg, i) => (
           <motion.div
             key={i}
@@ -110,10 +132,10 @@ export default function AIGuide() {
       </div>
 
       {/* Input */}
-      <div className="flex items-center gap-3 p-4 bg-white border-t shadow-md sticky bottom-0">
+      <div className="flex items-center gap-3 p-4 bg-white border-t shadow-md sticky bottom-0 z-50 text-black">
         <input
           type="text"
-          placeholder="Ask something... (e.g., plan my 1-day Pune trip)"
+          placeholder="Ask something..."
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && sendMessage()}
@@ -124,9 +146,10 @@ export default function AIGuide() {
           onClick={sendMessage}
           className="bg-blue-600 text-white p-3 rounded-xl shadow hover:bg-blue-700 transition"
         >
-          <SendHorizontal size={22} />
+          <SendHorizontal size={22}  />
         </button>
       </div>
     </div>
+    
   );
 }
