@@ -1,5 +1,6 @@
 import "./globals.css";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
@@ -25,7 +26,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`} >
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-gray-100 bg-cover bg-center bg-no-repeat`}
+        style={{ backgroundImage: 'url(/places/goa copy 2.jpg)' }}
+      >
         {/* ⭐ NAVBAR ADDED HERE */}
         <Navbar />
 
@@ -33,6 +37,9 @@ export default function RootLayout({
         <div className="pt-4 ">
           {children}
         </div>
+
+        {/* ⭐ FOOTER ADDED HERE */}
+        <Footer />
       </body>
     </html>
   );

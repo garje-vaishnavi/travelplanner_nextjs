@@ -1,6 +1,7 @@
 "use client";
 
 import { User, LogOut, Home, Map } from "lucide-react";
+import Link from "next/link";
 
 export default function Navbar() {
   return (
@@ -20,15 +21,12 @@ export default function Navbar() {
         <a href="/planner" className="flex items-center gap-2 hover:text-blue-600 transition">
           <Home size={20} /> Home
         </a>
-        <a href="/trips" className="flex items-center gap-2 hover:text-blue-600 transition">
+        <Link href="/trips" className="flex items-center gap-2 hover:text-blue-600 transition">
           <Map size={20} /> Trips
-        </a>
-        <a href="/profile" className="flex items-center gap-2 hover:text-blue-600 transition">
+        </Link>
+        <Link href="/profile" className="flex items-center gap-2 hover:text-blue-600 transition">
           <User size={20} /> Profile
-        </a>
-        <a href="/logout" className="flex items-center gap-2 hover:text-red-600 transition">
-          <LogOut size={20} /> Logout
-        </a>
+        </Link>
       </div>
     </nav>
   );
